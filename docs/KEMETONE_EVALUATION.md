@@ -142,3 +142,14 @@ A verbatim reference copy is stored at \`tools/kemetone-benchmark/requirements.u
 ### Critical Windows phonemiser gate
 
 KemeTone requires eSpeak-NG for its Egyptian G2P frontend. The standard phonemizer documentation warns about Windows installation issues; its own Arabic backend test is skipped on Windows because Arabic is not supported by the standard Windows MSI build. This is a risk to investigate, not proof that KemeTone's custom EgyptianG2P cannot work. The exact EgyptianG2P path must be tested with the intended local eSpeak-NG DLL and data package on a clean Windows machine. No model/runtime assets have been added to the POS installer.
+
+
+## Windows DLL candidate research — 2026-12-02
+
+The `espeakng-loader` 0.2.4 project publishes Windows x64 and ARM64 wheels and exposes `get_library_path()` plus `get_data_path()`. Its documented Phonemizer integration sets both the native library and data directory. This is a promising isolated test candidate, not a verified KemeTone integration.
+
+**Unresolved compatibility point:** KemeTone's model card documents `KEMETONE_ESPEAK_LIB` using a Unix `.so` example. The actual `EgyptianG2P` implementation has not yet been inspected. We must verify whether it accepts a Windows DLL path and how it locates eSpeak-NG data. Do not infer this from the loader's existence.
+
+**Licensing gate:** the loader package is MIT, while the eSpeak-NG native library is GPL-3.0-or-later. If distributed inside the commercial POS installer, the complete license obligations and source/notices must be reviewed before release.
+
+No DLL, eSpeak-NG data, loader package, or model assets have been added to the POS. No Windows G2P test has been run.

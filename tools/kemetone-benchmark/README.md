@@ -49,3 +49,16 @@ A reference copy is kept at \`requirements.upstream.txt\`. These are lower bound
 The model requires eSpeak-NG for its Egyptian phonemiser. Do not assume that installing the standard Windows MSI is sufficient: the upstream phonemizer documentation notes Windows installation caveats, and its Arabic backend test is skipped on Windows because Arabic is not supported by that MSI build. KemeTone's custom EgyptianG2P may use a different path, so this does not yet prove KemeTone fails; it means the exact KemeTone G2P call must be smoke-tested on clean Windows with the intended bundled DLL and data files before any installer integration.
 
 No eSpeak-NG DLL, data package, model weights, or Python runtime dependencies are bundled by this benchmark harness.
+
+
+## Windows bundled eSpeak candidate — research only
+
+A possible isolated Windows x64 candidate is `espeakng-loader` 0.2.4. Its published Windows x64 wheel is about 9.4 MB and exposes both a DLL path and an eSpeak-NG data path. The package's documented Phonemizer integration explicitly sets both paths. This does **not** establish compatibility with KemeTone's custom `EgyptianG2P`.
+
+Important integration questions remain:
+- KemeTone's model card documents `KEMETONE_ESPEAK_LIB` as a path to `libespeak-ng.so`; it does not document Windows DLL behavior.
+- The exact `EgyptianG2P` source implementation has not yet been inspected, so we cannot confirm whether it uses that environment variable directly, imports Phonemizer, or initializes the native library another way.
+- The loader's Windows filename is `espeak-ng.dll`, whereas the model card's example names the Unix shared object. Do not assume these are interchangeable without a Windows smoke test.
+- The loader project is MIT, but its bundled eSpeak-NG native library is GPL-3.0-or-later. Bundling it with a commercial installer requires a deliberate license/compliance review and distribution of the applicable notices/source or corresponding source as required. This is a release gate, not a reason to silently include it.
+
+Do not add this package, its DLL, or its data to the POS runtime or installer yet. First inspect the exact KemeTone G2P source, then test the intended DLL + data pair in a disposable Windows x64 / Python 3.11 environment.
