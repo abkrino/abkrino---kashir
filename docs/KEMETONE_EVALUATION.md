@@ -1,0 +1,119 @@
+# KemeTone — isolated offline TTS evaluation
+
+**Status:** research/benchmark only — not integrated into ABKRINO POS.  
+**Target:** one female Egyptian Arabic voice for V1. Male voice is deferred.  
+**Working branch:** `v2/review-and-stabilization`
+
+## 1. Why this candidate
+
+The model card for [Rabe3/KemeTone](https://huggingface.co/Rabe3/kemetone) describes an Egyptian Cairene female voice, 81.8M parameters, 24 kHz mono output, CPU/CUDA support, Apache-2.0 licensing, and a 327 MB FP32 model weight.
+
+The model card's CPU claim is a compatibility statement, **not proof that it is fast or light enough for customer PCs**. The weight file is only one part of the shipped footprint.
+
+## 2. Known technical requirements and limitations
+
+- The documented inference path uses PyTorch, Kokoro `KModel`, the model's own `EgyptianG2P` frontend, the voice embedding, and `soundfile`.
+- The phonemizer requires espeak-ng (or a supported espeak-ng library path).
+- The model-specific EgyptianG2P frontend and exception lexicons must be used; replacing them with a generic Arabic phonemizer can degrade pronunciation.
+- Diacritics materially improve pronunciation. Plain unvowelled Arabic may be accepted but can drift toward Modern Standard Arabic vowels.
+- The published voice is Cairene, **not Alexandrian**. Evaluate whether the accent is acceptable for the intended Egyptian retail announcements before approval.
+- Digits, Latin text, and English code-switching are not directly handled. Normalize prices, quantities, percentages, and currency into Arabic words before inference; define explicit handling for English product names.
+- Long text must be split at sentence boundaries; the documented context limit is 510 tokens.
+- The model card says the voice is modeled on a real person. Do not imitate or imply endorsement by that person. Provide appropriate synthetic-voice disclosure where listeners could otherwise assume a genuine human recording.
+
+## 3. Isolation rule
+
+Do not import PyTorch, Kokoro, espeak-ng, or model files into the Electron application during this experiment. Do not change the production announcer path yet. The benchmark must run independently so that failure, crashes, memory use, or dependency conflicts cannot affect cashier operations.
+
+Do not commit model weights, generated audio containing customer data, Hugging Face tokens, or downloaded runtime binaries to Git.
+
+## 4. Required benchmark dataset
+
+Use the same fixed prompts on every machine, with no customer names or sensitive data:
+
+1. Short offer (5–8 seconds): `النهارده عندنا عرض مميز، تعالى واستفيد قبل ما الكمية تخلص.`
+2. Price and quantity: `اتنين بسكوت بخمستاشر جنيه، وتلاتة شيبسي بعشرين جنيه.`
+3. Percentage: `خصم خمسة وعشرين في المية على منتجات مختارة.`
+4. Product names: include common Egyptian grocery names and difficult brand/product pronunciations.
+5. Mixed text: include a controlled English product name and confirm the normalizer's expected output before synthesis.
+6. Long offer: 15–20 seconds, with punctuation and multiple sentence boundaries.
+
+Keep a human-reviewed expected spoken form for each prompt. Do not silently alter the meaning of prices, quantities, discounts, or product names during normalization.
+
+## 5. Measurements to record
+
+| Metric | Required evidence |
+|---|---|
+| Clean install footprint | Total installed bytes for Python/runtime, model, frontend, espeak-ng, and support files |
+| Cold start | Time from worker launch to first generated WAV |
+| Warm generation | Elapsed time for each fixed prompt after model load |
+| Real-time factor | Generation seconds divided by resulting audio duration |
+| Peak RAM | Worker peak working set; also record idle and post-unload memory |
+| CPU | Average and peak utilization; thread count; test with CPU thread cap |
+| POS impact | Search, barcode entry, add-to-cart, and checkout responsiveness while worker runs |
+| Cancellation | Time from cancel request until worker exits and temporary output is cleaned |
+| Offline proof | Successful generation with network disconnected and no runtime downloads |
+| Audio validity | WAV header, 24 kHz mono, non-empty duration, playback, and no truncated output |
+
+Record machine CPU model, RAM, Windows version/build, storage type, and whether GPU was disabled. Do not compare results without recording the hardware.
+
+## 6. Initial test sequence
+
+1. Create a disposable Windows x64 virtual environment outside the POS project.
+2. Inspect and pin the exact upstream `requirements.txt` and transitive dependencies before installation. Record package versions and download sizes; do not guess or use unpinned latest dependencies.
+3. Install the required espeak-ng runtime in the isolated test environment.
+4. Download the model, config, voice embedding, and EgyptianG2P frontend once; record each file's size and SHA-256.
+5. Run the official minimal inference example on CPU only, with a bounded thread count. First verify a short prompt, then run the full fixed prompt set.
+6. Measure cold and warm performance, peak RAM, CPU, real-time factor, and cancellation behavior.
+7. Keep the POS open and repeat search, barcode, cart, and checkout actions while synthesis runs. Record visible lag or missed input.
+8. Disconnect all network interfaces, restart the isolated runner, and repeat generation to prove no runtime network dependency.
+9. Repeat on the lowest supported customer hardware before making any packaging decision.
+
+## 7. Architecture only if the benchmark passes
+
+```text
+ABKRINO POS UI
+    | asynchronous local IPC
+    v
+Dedicated Speech Worker (separate process)
+    | bounded CPU threads / low priority / cancellation
+    v
+KemeTone + EgyptianG2P
+    |
+    v
+Temporary WAV -> Preview -> Save
+    |
+    v
+Existing local announcements folder + playlist
+```
+
+- Never run inference in the Electron renderer, React event handler, or Electron main process.
+- Do not load the model at application startup. Load on demand; unload after an agreed idle timeout.
+- Enforce one generation at a time, a hard timeout, cancellation, bounded logs, and cleanup of partial files.
+- Preview must happen before saving to the playlist. Playback must use the generated WAV and must never invoke the model.
+- All model/runtime assets must be included in the offline installer (or an owner-approved offline installation package). The customer must not need to install Python or another application separately.
+- If the full runtime is too large or too slow, evaluate a proven smaller deployment path only after confirming numerical/audio quality. ONNX conversion is not assumed to be straightforward or supported.
+
+## 8. Decision gates
+
+**Reject or defer KemeTone** if any of the following occurs:
+- Egyptian pronunciation or the Cairene accent is unacceptable for the target customers.
+- Dependency footprint is not acceptable for the installer/storage constraints.
+- Low-end CPU generation causes unacceptable cashier lag or sustained resource saturation.
+- Offline clean-machine installation requires manual developer setup or downloads.
+- Cancellation, timeout, corrupt-model handling, or restart recovery is unreliable.
+- Commercial redistribution rights for every bundled component cannot be confirmed.
+
+**Approve for integration only after** a measured benchmark report exists, the complete dependency/license inventory is reviewed, and the owner reviews sample audio. After that, implement the worker and preview/save flow behind a capability check, then run the full Windows offline acceptance test.
+
+## 9. Current state
+
+- Candidate selected for evaluation: KemeTone, one female voice.
+- Isolated benchmark code: not yet implemented.
+- Model/runtime downloaded and tested: no.
+- CPU/RAM/installer measurements: none.
+- Production integration: none.
+- Windows offline acceptance: not run.
+- Existing System.Speech implementation remains in place and still requires an installed Arabic Windows voice.
+
+**Do not mark the announcer complete based on this document or on CI success alone.**

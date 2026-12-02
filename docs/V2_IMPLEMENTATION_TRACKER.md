@@ -176,3 +176,17 @@
 - [ ] Measure POS responsiveness and resource usage during generation on a low-end CPU-only Windows machine.
 
 **Important limitation:** this is a stability hardening of the existing Windows System.Speech implementation. It does **not** yet deliver a self-contained bundled TTS model/runtime, does not guarantee an Egyptian Arabic voice on every Windows installation, and has not been benchmarked on customer hardware. The offline bundled-engine decision remains open pending licensing, voice-quality, package-size, and low-end performance validation. Do not describe the announcer as fully bundled or universally supported yet.
+
+
+## Offline Egyptian TTS candidate update — KemeTone (2026-12-02)
+
+- The owner accepted a **single female voice for V1**; male voice support is deferred.
+- **KemeTone (Rabe3/kemetone)** is now the first candidate for an isolated CPU benchmark. This supersedes the earlier Audar-first investigation as the immediate experiment; Audar remains unselected and must not be integrated in parallel.
+- Public model card claims: Egyptian Cairene female voice, 81.8M parameters, 24 kHz mono, CPU/CUDA support, Apache-2.0, and a 327 MB FP32 weight file. It requires the matching `EgyptianG2P` frontend, Kokoro `KModel`, PyTorch, soundfile, and espeak-ng. The author explicitly says the frontend is essential and that diacritics improve pronunciation.
+- Important fit limitation: the model is **Cairene**, not Alexandrian. It does not directly support digits, Latin script, or English code-switching; normalize amounts/prices to Arabic words and split long text at sentence boundaries (510-token context limit).
+- Responsible-use limitation: the model card says the voice is modeled on a real person and asks users not to impersonate them; disclose synthetic speech where listeners might otherwise assume a genuine human recording.
+- **No production integration is approved.** The model card's "runs on CPU" statement is not a performance benchmark. The 327 MB weight is not the final dependency/package size; PyTorch, Kokoro, espeak-ng, model/config/frontend files and runtime packaging must all be measured.
+- Follow `docs/KEMETONE_EVALUATION.md` for the isolated experiment and release gates. Do not add model weights or Python ML dependencies to the POS installer until the benchmark passes on a low-end Windows CPU machine.
+- Existing System.Speech code is still the active implementation and will still fail where no Arabic Windows voice is installed. Do not describe the announcer as offline Arabic TTS-ready until the replacement has passed the offline Windows acceptance test.
+
+Source: https://huggingface.co/Rabe3/kemetone
