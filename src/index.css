@@ -438,3 +438,15 @@ html.reduce-motion *::after {
     box-shadow: var(--clay-shadow-soft) !important;
   }
 }
+
+
+/* Cashier catalog: list layout and touch-first controls, scoped to POS only. */
+.abkrino-pos .abkrino-product-card[data-catalog-view="list"] { width: 100%; min-height: 76px; aspect-ratio: auto; text-align: right; }
+.abkrino-pos .abkrino-product-card[data-catalog-view="list"] > div:first-child { width: auto; min-width: 82px; flex: 0 0 auto; }
+.abkrino-pos .abkrino-product-card[data-catalog-view="list"] > div:nth-child(2) { flex: 1 1 auto; min-width: 0; padding-inline: 0.5rem; }
+.abkrino-pos .abkrino-product-card[data-catalog-view="list"] > div:last-child { width: auto; min-width: 104px; flex: 0 0 auto; border-top: 0; border-right: 1px solid var(--border-app); padding: 0 0.75rem 0 0; }
+.abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel button, .abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel input { min-height: 48px; }
+.abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel .abkrino-product-card { min-height: 88px; padding: 0.9rem; touch-action: manipulation; }
+.abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel .abkrino-product-card[data-catalog-view="cards"] { min-height: 148px; }
+.abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel .abkrino-product-card[data-catalog-view="list"] { min-height: 88px; }
+.abkrino-pos.abkrino-touch-mode .abkrino-catalog-panel button:not(.abkrino-product-card) { padding-block: 0.65rem; touch-action: manipulation; }

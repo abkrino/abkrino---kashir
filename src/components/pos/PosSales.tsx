@@ -39,6 +39,9 @@ import {
   Star,
   LayoutGrid,
   SlidersHorizontal,
+  Grid2X2,
+  List,
+  Hand,
   X
 } from 'lucide-react';
 
@@ -146,6 +149,24 @@ export const PosSales: React.FC<PosSalesProps> = ({
     try {
       localStorage.setItem('sm_pos_card_size', size);
     } catch {}
+  };
+
+  // Catalog presentation preferences are stored locally on this cashier device.
+  const [catalogView, setCatalogView] = useState<'CARDS' | 'LIST'>(() => {
+    try { return localStorage.getItem('sm_pos_catalog_view') === 'LIST' ? 'LIST' : 'CARDS'; }
+    catch { return 'CARDS'; }
+  });
+  const [touchMode, setTouchMode] = useState<boolean>(() => {
+    try { return localStorage.getItem('sm_pos_touch_mode') === 'true'; }
+    catch { return false; }
+  });
+  const handleSetCatalogView = (view: 'CARDS' | 'LIST') => {
+    setCatalogView(view);
+    try { localStorage.setItem('sm_pos_catalog_view', view); } catch {}
+  };
+  const handleSetTouchMode = (enabled: boolean) => {
+    setTouchMode(enabled);
+    try { localStorage.setItem('sm_pos_touch_mode', String(enabled)); } catch {}
   };
 
   // Barcode & Alerts
@@ -712,7 +733,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
   }, [filteredCatalogProducts, safeCatalogPage]);
 
   return (
-    <div className="abkrino-pos grid grid-cols-1 lg:grid-cols-12 gap-4" dir="rtl">
+    <div className={`abkrino-pos grid grid-cols-1 lg:grid-cols-12 gap-4 ${touchMode ? "abkrino-touch-mode" : ""}`} dir="rtl">
       {/* Toast Alert */}
       {itemAddedToast && (
         <div className="lg:col-span-12 fixed top-16 left-4 right-4 z-50 flex justify-center pointer-events-none">
@@ -883,7 +904,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
 
       {/* 1. RIGHT SIDE IN RTL: SEARCH & 5x5 PRODUCT SQUARES GRID (7 cols desktop) */}
       <div className={`lg:col-span-7 xl:col-span-7 space-y-3 ${mobileView === 'CATALOG' ? 'block' : 'hidden lg:block'}`}>
-        <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-2xl p-2.5 sm:p-4 shadow-sm flex flex-col min-h-[500px] h-[calc(100vh-230px)] lg:h-[760px]">
+        <div className="abkrino-catalog-panel bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-2xl p-2.5 sm:p-4 shadow-sm flex flex-col min-h-[500px] h-[calc(100vh-230px)] lg:h-[760px]">
           {/* Catalog Top Filter */}
           <div className="space-y-2.5">
             <div className="relative">
@@ -989,12 +1010,22 @@ export const PosSales: React.FC<PosSalesProps> = ({
               </div>
             </div>
 
+            {/* Catalog presentation controls: cards/list + touch-friendly targets */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">طريقة العرض:</span>
+                <button type="button" onClick={() => handleSetCatalogView('CARDS')} aria-pressed={catalogView === 'CARDS'} className={`min-h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${catalogView === 'CARDS' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`}><Grid2X2 className="w-4 h-4" /> كروت</button>
+                <button type="button" onClick={() => handleSetCatalogView('LIST')} aria-pressed={catalogView === 'LIST'} className={`min-h-9 px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${catalogView === 'LIST' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`}><List className="w-4 h-4" /> قائمة</button>
+              </div>
+              <button type="button" onClick={() => handleSetTouchMode(!touchMode)} aria-pressed={touchMode} className={`min-h-10 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-2 border ${touchMode ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}`}><Hand className="w-4 h-4" /> {touchMode ? 'وضع اللمس مفعّل' : 'تفعيل وضع اللمس'}</button>
+            </div>
+
             {/* Sort & Quick info banner */}
             <div className="flex items-center justify-between text-[11px] px-1 text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-1.5">
               <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold truncate">
                 <Flame className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span>
-                  أصناف مرتبة تلقائياً حسب الأكثر استخداماً • شبكة {gridColumns} أعمدة • مربع {cardSize === 'COMPACT' ? 'صغير' : cardSize === 'LARGE' ? 'كبير' : 'متوسط'}
+                  أصناف مرتبة حسب الاستخدام • {catalogView === 'LIST' ? 'عرض قائمة' : `شبكة ${gridColumns} أعمدة`} • {touchMode ? 'أزرار لمس كبيرة' : `مربعات ${cardSize === 'COMPACT' ? 'صغيرة' : cardSize === 'LARGE' ? 'كبيرة' : 'متوسطة'}`}
                 </span>
               </div>
               <span className="font-mono font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-700 dark:text-slate-300 shrink-0">
@@ -1012,7 +1043,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
                 <p className="text-[11px] mt-1">جرّب تغيير كلمة البحث أو اختيار تصنيف آخر</p>
               </div>
             ) : (
-              <div className={`grid gap-2 sm:gap-2.5 ${
+              <div className={`${catalogView === "LIST" ? "flex flex-col gap-2" : `grid gap-2 sm:gap-2.5 ${
                 gridColumns === 3
                   ? 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3'
                   : gridColumns === 4
@@ -1022,7 +1053,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
                   : gridColumns === 7
                   ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-7'
                   : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5'
-              }`}>
+              }`}`}>
                 {paginatedCatalogProducts.map((prod, index) => {
                   const isDairy = prod.category === 'منتجات الألبان والأجبان';
                   const isWeighed = prod.isWeighing;
@@ -1031,8 +1062,11 @@ export const PosSales: React.FC<PosSalesProps> = ({
                   const isPopular = absoluteIndex < 10 || (productUsageScores[prod.id] || 0) >= 30;
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={prod.id}
+                      data-catalog-view={catalogView.toLowerCase()}
+                      aria-label={`إضافة ${prod.name} إلى الفاتورة`}
                       onClick={() => {
                         if (isWeighed) {
                           setWeighingProduct(prod);
@@ -1041,7 +1075,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
                           addItemToInvoice(prod, 'PIECE', 1);
                         }
                       }}
-                      className={`abkrino-product-card group relative rounded-2xl border transition-all cursor-pointer flex flex-col justify-between select-none aspect-square text-right shadow-2xs hover:shadow-md active:scale-95 ${
+                      className={`abkrino-product-card group relative rounded-2xl border transition-all cursor-pointer flex justify-between select-none text-right shadow-2xs hover:shadow-md active:scale-[0.99] focus-visible:outline-none ${catalogView === 'LIST' ? 'flex-row items-center gap-3 min-h-[76px] p-3' : 'flex-col aspect-square'} ${
                         cardSize === 'COMPACT'
                           ? 'p-2 min-h-[95px] sm:min-h-[105px]'
                           : cardSize === 'LARGE'
@@ -1116,7 +1150,7 @@ export const PosSales: React.FC<PosSalesProps> = ({
                           {isWeighed ? 'وزن' : '+ إضافة'}
                         </span>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
