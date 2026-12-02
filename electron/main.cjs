@@ -247,7 +247,8 @@ app.whenReady().then(() => {
         const items = await readPlaylist();
         if (!items.some(item => item.id === id)) return new Response('Not found', { status: 404 });
         try {
-          return await net.fetch(pathToFileURL(path.join(getAnnouncementDir(), id + '.wav')).href);
+          const audio = await fs.readFile(path.join(getAnnouncementDir(), id + '.wav'));
+          return new Response(audio, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
         } catch { return new Response('Not found', { status: 404 }); }
       }
       if (requestUrl.host !== 'app') return new Response('Not found', { status: 404 });
