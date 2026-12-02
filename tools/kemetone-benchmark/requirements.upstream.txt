@@ -1,0 +1,6 @@
+# Upstream KemeTone requirements.txt supplied for isolated evaluation.
+# These are minimum constraints, not a reproducible lockfile.
+kokoro>=0.9.4
+torch>=2.1
+soundfile
+numpy

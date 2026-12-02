@@ -127,3 +127,18 @@ Existing local announcements folder + playlist
 - The runner uses a local model directory, CPU-only inference, bounded PyTorch threads, and Hugging Face offline mode. It records model initialization, first-WAV latency, per-prompt RTF, process CPU time, Windows peak working set, and local asset footprint.
 - It does not yet measure cashier responsiveness, cancellation, or clean-machine installation. No model weights or runtime dependencies have been added to the POS.
 - The upstream dependency file must still be retrieved, reviewed, and pinned before installing the isolated environment. No benchmark has been run yet.
+
+
+## Dependency review update — 2026-12-02
+
+The user supplied the upstream requirements file contents:
+- kokoro>=0.9.4
+- torch>=2.1
+- soundfile
+- numpy
+
+A verbatim reference copy is stored at \`tools/kemetone-benchmark/requirements.upstream.txt\`. These are minimum versions only, not a lockfile. A Windows/Python 3.11 compatible, fully pinned dependency set is still required before environment installation.
+
+### Critical Windows phonemiser gate
+
+KemeTone requires eSpeak-NG for its Egyptian G2P frontend. The standard phonemizer documentation warns about Windows installation issues; its own Arabic backend test is skipped on Windows because Arabic is not supported by the standard Windows MSI build. This is a risk to investigate, not proof that KemeTone's custom EgyptianG2P cannot work. The exact EgyptianG2P path must be tested with the intended local eSpeak-NG DLL and data package on a clean Windows machine. No model/runtime assets have been added to the POS installer.
