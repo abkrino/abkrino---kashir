@@ -8,7 +8,8 @@ declare global {
       list(): Promise<AnnouncementItem[]>;
       create(payload: { title: string; text: string }): Promise<AnnouncementItem>;
       cancel(): Promise<boolean>;
-      readAudio(id: string): Promise<string>;
+      audioUrl(id: string): Promise<string>;
+      reorder(orderedIds: string[]): Promise<AnnouncementItem[]>;
       remove(id: string): Promise<boolean>;
     };
   }

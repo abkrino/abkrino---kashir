@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('kashirAnnouncer', Object.freeze({
   list: () => ipcRenderer.invoke('announcer:list'),
   create: (payload) => ipcRenderer.invoke('announcer:create', payload),
   cancel: () => ipcRenderer.invoke('announcer:cancel'),
-  readAudio: (id) => ipcRenderer.invoke('announcer:audio', id),
+  audioUrl: (id) => ipcRenderer.invoke('announcer:audio-url', id),
+  reorder: (orderedIds) => ipcRenderer.invoke('announcer:reorder', orderedIds),
   remove: (id) => ipcRenderer.invoke('announcer:delete', id)
 }));

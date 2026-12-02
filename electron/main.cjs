@@ -181,13 +181,24 @@ ipcMain.handle('announcer:cancel', async () => {
   activeSpeechChild.kill();
   return true;
 });
-ipcMain.handle('announcer:audio', async (_event, id) => {
+ipcMain.handle('announcer:audio-url', async (_event, id) => {
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error('معرّف ملف صوت غير صالح.');
   const items = await readPlaylist();
-  const item = items.find(entry => entry.id === id);
-  if (!item) throw new Error('الإعلان غير موجود في قائمة التشغيل.');
-  const data = await fs.readFile(path.join(getAnnouncementDir(), id + '.wav'));
-  return data.toString('base64');
+  if (!items.some(entry => entry.id === id)) throw new Error('الإعلان غير موجود في قائمة التشغيل.');
+  return `${APP_SCHEME}://announcements/${id}.wav`;
+});
+ipcMain.handle('announcer:reorder', async (_event, orderedIds) => {
+  if (!Array.isArray(orderedIds) || orderedIds.length > 1000 || orderedIds.some(id => typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id))) {
+    throw new Error('ترتيب قائمة التشغيل غير صالح.');
+  }
+  const items = await readPlaylist();
+  const byId = new Map(items.map(item => [item.id, item]));
+  if (orderedIds.length !== items.length || new Set(orderedIds).size !== items.length || orderedIds.some(id => !byId.has(id))) {
+    throw new Error('تعذر حفظ الترتيب؛ أعد تحميل قائمة التشغيل.');
+  }
+  const reordered = orderedIds.map(id => byId.get(id));
+  await writePlaylist(reordered);
+  return reordered;
 });
 ipcMain.handle('announcer:delete', async (_event, id) => {
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error('معرّف إعلان غير صالح.');
@@ -229,6 +240,16 @@ app.whenReady().then(() => {
     const distRoot = path.resolve(__dirname, '..', 'dist');
     protocol.handle(APP_SCHEME, request => {
       const requestUrl = new URL(request.url);
+      if (requestUrl.host === 'announcements') {
+        const match = requestUrl.pathname.match(/^\/([a-f0-9-]{36})\.wav$/i);
+        if (!match) return new Response('Not found', { status: 404 });
+        const id = match[1];
+        const items = await readPlaylist();
+        if (!items.some(item => item.id === id)) return new Response('Not found', { status: 404 });
+        try {
+          return await net.fetch(pathToFileURL(path.join(getAnnouncementDir(), id + '.wav')).href);
+        } catch { return new Response('Not found', { status: 404 }); }
+      }
       if (requestUrl.host !== 'app') return new Response('Not found', { status: 404 });
       let decodedPath;
       try { decodedPath = decodeURIComponent(requestUrl.pathname); }
