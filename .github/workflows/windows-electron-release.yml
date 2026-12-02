@@ -31,7 +31,7 @@ jobs:
           python-version: "3.11"
       - name: Validate isolated KemeTone benchmark files
         run: |
-          python -m py_compile tools/kemetone-benchmark/benchmark.py
+          python -m py_compile tools/kemetone-benchmark/benchmark.py tools/kemetone-benchmark/g2p_smoke_test.py
           python -c "import json; json.load(open('tools/kemetone-benchmark/prompts.example.json', encoding='utf-8'))"
       - name: Setup Node
         uses: actions/setup-node@v4

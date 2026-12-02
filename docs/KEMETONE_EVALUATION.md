@@ -153,3 +153,10 @@ The `espeakng-loader` 0.2.4 project publishes Windows x64 and ARM64 wheels and e
 **Licensing gate:** the loader package is MIT, while the eSpeak-NG native library is GPL-3.0-or-later. If distributed inside the commercial POS installer, the complete license obligations and source/notices must be reviewed before release.
 
 No DLL, eSpeak-NG data, loader package, or model assets have been added to the POS. No Windows G2P test has been run.
+
+
+## G2P-only smoke test added — 2026-12-02
+
+A separate `tools/kemetone-benchmark/g2p_smoke_test.py` now checks the custom `EgyptianG2P` frontend without loading PyTorch model weights. It accepts explicit paths to the local KemeTone package, eSpeak-NG DLL, and matching data directory; configures the Phonemizer wrapper before importing KemeTone; and records phonemes plus elapsed time in a JSON report.
+
+The test script has not been executed against the upstream KemeTone package or on Windows yet. A passing result would validate only G2P initialization/conversion, not full TTS, offline installer behavior, or commercial license compliance.

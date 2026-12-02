@@ -62,3 +62,14 @@ Important integration questions remain:
 - The loader project is MIT, but its bundled eSpeak-NG native library is GPL-3.0-or-later. Bundling it with a commercial installer requires a deliberate license/compliance review and distribution of the applicable notices/source or corresponding source as required. This is a release gate, not a reason to silently include it.
 
 Do not add this package, its DLL, or its data to the POS runtime or installer yet. First inspect the exact KemeTone G2P source, then test the intended DLL + data pair in a disposable Windows x64 / Python 3.11 environment.
+
+
+## G2P-only Windows smoke test (no model weights)
+
+Before downloading/loading the 327 MB TTS weights, verify that the custom Egyptian frontend can initialize with a specific local eSpeak-NG DLL and matching data directory. This test requires the local KemeTone snapshot (including its `kemetone/` package), the already-reviewed Python dependencies, and the intended eSpeak-NG files. It does not load PyTorch model weights or generate speech.
+
+Example PowerShell command after installing the isolated dependencies:
+
+    python tools\\kemetone-benchmark\\g2p_smoke_test.py --model-dir "D:\\AI\\KemeTone" --espeak-lib "D:\\AI\\eSpeak\\espeak-ng.dll" --espeak-data "D:\\AI\\eSpeak\\espeak-ng-data" --report "D:\\AI\\KemeTone\\g2p-report.json"
+
+The script explicitly configures the Phonemizer eSpeak wrapper with both paths before importing `EgyptianG2P`, and sets the model-documented `KEMETONE_ESPEAK_LIB`. It prints and saves the phoneme output and initialization/conversion time. Keep the report with the tested DLL/data versions. Do not treat a pass as proof of TTS audio quality or permission to redistribute GPL components.
