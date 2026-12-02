@@ -117,3 +117,13 @@ Existing local announcements folder + playlist
 - Existing System.Speech implementation remains in place and still requires an installed Arabic Windows voice.
 
 **Do not mark the announcer complete based on this document or on CI success alone.**
+
+
+## Benchmark harness added — 2026-12-02
+
+- Standalone runner: \`tools/kemetone-benchmark/benchmark.py\`.
+- Starter retail prompts: \`tools/kemetone-benchmark/prompts.example.json\`.
+- Run instructions and measurement definitions: \`tools/kemetone-benchmark/README.md\`.
+- The runner uses a local model directory, CPU-only inference, bounded PyTorch threads, and Hugging Face offline mode. It records model initialization, first-WAV latency, per-prompt RTF, process CPU time, Windows peak working set, and local asset footprint.
+- It does not yet measure cashier responsiveness, cancellation, or clean-machine installation. No model weights or runtime dependencies have been added to the POS.
+- The upstream dependency file must still be retrieved, reviewed, and pinned before installing the isolated environment. No benchmark has been run yet.
