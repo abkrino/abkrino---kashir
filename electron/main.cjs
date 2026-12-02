@@ -236,7 +236,7 @@ function createWindow() {
 }
 app.whenReady().then(() => {
   if (!isWindows) { app.quit(); return; }
-  if (app.isPackaged) {
+  {
     const distRoot = path.resolve(__dirname, '..', 'dist');
     protocol.handle(APP_SCHEME, request => {
       const requestUrl = new URL(request.url);
@@ -251,7 +251,7 @@ app.whenReady().then(() => {
           return new Response(audio, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
         } catch { return new Response('Not found', { status: 404 }); }
       }
-      if (requestUrl.host !== 'app') return new Response('Not found', { status: 404 });
+      if (!app.isPackaged || requestUrl.host !== 'app') return new Response('Not found', { status: 404 });
       let decodedPath;
       try { decodedPath = decodeURIComponent(requestUrl.pathname); }
       catch { return new Response('Bad request', { status: 400 }); }
