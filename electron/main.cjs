@@ -238,7 +238,7 @@ app.whenReady().then(() => {
   if (!isWindows) { app.quit(); return; }
   {
     const distRoot = path.resolve(__dirname, '..', 'dist');
-    protocol.handle(APP_SCHEME, request => {
+    protocol.handle(APP_SCHEME, async request => {
       const requestUrl = new URL(request.url);
       if (requestUrl.host === 'announcements') {
         const match = requestUrl.pathname.match(/^\/([a-f0-9-]{36})\.wav$/i);
