@@ -1,0 +1,5 @@
+﻿C:\Abkrino\KemeTone-Test\source\arabic.py
+C:\Abkrino\KemeTone-Test\source\g2p.py
+C:\Abkrino\KemeTone-Test\source\normalize_tashkeel.py
+C:\Abkrino\KemeTone-Test\source\runtime.py
+C:\Abkrino\KemeTone-Test\source\__init__.py
