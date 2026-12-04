@@ -30,13 +30,14 @@ Copy-Item (Join-Path $espeakRoot 'libespeak-ng.dll') $espeakDest -Force
 Copy-Item $espeakDataRoot $espeakDest -Recurse -Force
 Write-Host 'Checking copied Python runtime and KemeTone dependencies...'
 $portablePython = Join-Path $pythonDest 'python.exe'
-$modelPathForCheck = $modelDest.Replace('\','/')
+$modelPathForCheck = $modelDest.Replace('\\','/')
 $env:KEMETONE_ESPEAK_LIB = Join-Path $espeakDest 'libespeak-ng.dll'
 $env:PATH = $espeakDest + ';' + $env:PATH
 $env:KEMETONE_ESPEAK_DATA = Join-Path $espeakDest 'espeak-ng-data'
 $env:PHONEMIZER_ESPEAK_LIBRARY = $env:KEMETONE_ESPEAK_LIB
 $env:PHONEMIZER_ESPEAK_DATA_PATH = $env:KEMETONE_ESPEAK_DATA
-$check = & $portablePython -c "import sys; sys.path.insert(0, r'$modelPathForCheck'); import torch, kokoro, soundfile, numpy, phonemizer, misaki; from kemetone import EgyptianG2P; print('BUNDLE_IMPORTS_OK', torch.__version__); print(EgyptianG2P()('النهارده الجو حلو أوي'))"
+$dllPathForCheck = $env:KEMETONE_ESPEAK_LIB.Replace('\\','/')
+$check = & $portablePython -c "import os,sys; dll=r'$dllPathForCheck'; os.add_dll_directory(os.path.dirname(dll)); sys.path.insert(0, r'$modelPathForCheck'); import torch, kokoro, soundfile, numpy, phonemizer, misaki; from kemetone import EgyptianG2P; print('BUNDLE_IMPORTS_OK', torch.__version__); print(EgyptianG2P()('النهارده الجو حلو أوي'))"
 if ($LASTEXITCODE -ne 0 -or ($check -join "`n") -notmatch 'BUNDLE_IMPORTS_OK') { Write-Error 'Copied portable runtime failed its dependency/G2P smoke test. Do not build the installer.' }
 $env:ABKRINO_KEMETONE_BUNDLE_DIR = $destination
 & (Join-Path $PSScriptRoot 'prepare-kemetone-bundle.ps1')
