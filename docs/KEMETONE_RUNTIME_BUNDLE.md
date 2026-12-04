@@ -27,13 +27,18 @@ espeak/
 
 The Python runtime must be self-contained and have all reviewed, pinned Windows x64 dependencies installed: PyTorch CPU, Kokoro, Misaki, Phonemizer, SoundFile, NumPy, and their transitive dependencies. The -I invocation ignores user site-packages and environment Python paths, so dependencies must be available from the portable runtime itself.
 
-## Build
+## Build from the existing development machine
+
+The repository includes a helper that assembles a portable runtime from the previously tested local Python 3.11 environment, KemeTone snapshot, EgyptianG2P package, and eSpeak-NG DLL/data paths. Run it on the development PC where those assets already exist:
 
 ```powershell
-$env:ABKRINO_KEMETONE_BUNDLE_DIR = 'D:\BuildAssets\KemeToneBundle'
-npm run prepare:kemetone
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-kemetone-local.ps1
 npm run dist:win
 ```
+
+The helper validates the copied Python dependencies and EgyptianG2P pronunciation before staging. It does not claim that a full WAV generation, clean-machine install, resource benchmark, or license review has passed.
+
+For a different build machine, set ABKRINO_KEMETONE_BUNDLE_DIR to a prepared bundle root and run npm run prepare:kemetone.
 
 The preparation script validates required files and imports, then copies the bundle into resources/kemetone; electron-builder includes it under resources/kemetone beside the installed app. Do not put the model weights, DLLs, Python runtime, or generated WAVs in Git.
 
