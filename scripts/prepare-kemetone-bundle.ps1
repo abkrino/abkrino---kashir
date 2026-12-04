@@ -12,7 +12,8 @@ if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 Copy-Item (Join-Path $source '*') $destination -Recurse -Force
 Copy-Item (Join-Path $PSScriptRoot '..\electron\kemetone-worker.py') (Join-Path $destination 'worker.py') -Force
-$copiedMissing = @(('worker.py') + $required | Where-Object { -not (Test-Path (Join-Path $destination $_) -PathType Leaf) })
+$allRequired = @('worker.py') + $required
+$copiedMissing = @($allRequired | Where-Object { -not (Test-Path (Join-Path $destination $_) -PathType Leaf) })
 if ($copiedMissing.Count -gt 0) { Write-Error ("KemeTone bundle copy verification failed: " + ($copiedMissing -join ', ')) }
 $bytes = (Get-ChildItem $destination -File -Recurse | Measure-Object Length -Sum).Sum
 Write-Host ("KemeTone bundle staged: {0:N0} bytes" -f $bytes)
