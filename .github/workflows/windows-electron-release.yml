@@ -31,8 +31,11 @@ jobs:
           python-version: "3.11"
       - name: Validate isolated KemeTone benchmark files
         run: |
-          python -m py_compile tools/kemetone-benchmark/benchmark.py tools/kemetone-benchmark/g2p_smoke_test.py
+          python -m py_compile tools/kemetone-benchmark/benchmark.py tools/kemetone-benchmark/g2p_smoke_test.py electron/kemetone-worker.py
           python -c "import json; json.load(open('tools/kemetone-benchmark/prompts.example.json', encoding='utf-8'))"
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json OK')"
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
