@@ -76,42 +76,56 @@ async function writePlaylist(items) {
   await fs.writeFile(temp, JSON.stringify(items, null, 2), 'utf8');
   await fs.rename(temp, target);
 }
+function getKemeToneBundleDir() {
+  if (app.isPackaged) return path.join(process.resourcesPath, 'kemetone');
+  const configured = process.env.ABKRINO_KEMETONE_DIR;
+  return configured ? path.resolve(configured) : path.join(__dirname, 'kemetone-runtime');
+}
 function runArabicSpeech(text, outputPath) {
   return new Promise((resolve, reject) => {
     if (!isWindows) return reject(new Error('توليد الصوت المحلي متاح في نسخة Windows فقط.'));
-    const textB64 = Buffer.from(text, 'utf8').toString('base64');
-    const pathB64 = Buffer.from(outputPath, 'utf8').toString('base64');
-    const ps = [
-      "$ErrorActionPreference = 'Stop'",
-      "$ProgressPreference = 'SilentlyContinue'",
-      "$ErrorView = 'ConciseView'",
-      "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)",
-      'Add-Type -AssemblyName System.Speech',
-      "$text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + textB64 + "'))",
-      "$output = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + pathB64 + "'))",
-      '$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer',
-      'try {',
-      "  $voice = $synth.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name.StartsWith('ar', [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1",
-      "  if (-not $voice) { throw 'لم يتم العثور على صوت عربي مثبت. افتح إعدادات Windows > الوقت واللغة > اللغة والمنطقة > خيارات اللغة، وثبّت حزمة تحويل النص إلى كلام العربية.' }",
-      '  $synth.SelectVoice($voice.VoiceInfo.Name)',
-      '  $synth.SetOutputToWaveFile($output)',
-      '  $synth.Speak($text)',
-      '} catch {',
-      '  [Console]::Error.WriteLine($_.Exception.Message)',
-      '  exit 1',
-      '} finally {',
-      '  if ($synth) { $synth.Dispose() }',
-      '}'
-    ].join('\r\n');
-    const encoded = Buffer.from(ps, 'utf16le').toString('base64');
-    const child = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+    const bundle = getKemeToneBundleDir();
+    const python = path.join(bundle, 'python', 'python.exe');
+    const worker = path.join(bundle, 'worker.py');
+    const modelDir = path.join(bundle, 'model');
+    const espeakLib = path.join(bundle, 'espeak', 'libespeak-ng.dll');
+    const espeakData = path.join(bundle, 'espeak', 'espeak-ng-data');
+    const required = [python, worker, path.join(modelDir, 'config.json'),
+      path.join(modelDir, 'kemetone.pth'), path.join(modelDir, 'voices', 'kemetone.pt'),
+      espeakLib, espeakData];
+    const missing = required.filter(item => !fsSync.existsSync(item));
+    if (missing.length) {
+      return reject(new Error('حزمة KemeTone غير مكتملة. الملفات الناقصة: ' +
+        missing.map(item => path.basename(item)).join('، ') +
+        '. يلزم تجهيز حزمة المحرك المرفقة مع التثبيت.'));
+    }
+
+    const child = spawn(python, [
+      '-I', worker,
+      '--model-dir', modelDir,
+      '--espeak-lib', espeakLib,
+      '--espeak-data', espeakData,
+      '--threads', '2'
+    ], {
       windowsHide: true,
-      env: { ...process.env, LANG: 'en_US.UTF-8' }
+      cwd: bundle,
+      env: {
+        ...process.env,
+        HF_HUB_OFFLINE: '1',
+        TRANSFORMERS_OFFLINE: '1',
+        CUDA_VISIBLE_DEVICES: '',
+        OMP_NUM_THREADS: '2',
+        MKL_NUM_THREADS: '2',
+        OPENBLAS_NUM_THREADS: '1',
+        PYTHONUTF8: '1',
+        PYTHONIOENCODING: 'utf-8'
+      },
+      stdio: ['pipe', 'pipe', 'pipe']
     });
     activeSpeechChild = child;
     activeSpeechStopReason = null;
-    let stderr = '';
     let stdout = '';
+    let stderr = '';
     let settled = false;
     const timeout = setTimeout(() => {
       if (!settled) {
@@ -124,28 +138,37 @@ function runArabicSpeech(text, outputPath) {
     child.stderr.on('data', chunk => { stderr = appendBounded(stderr, chunk); });
     child.on('error', error => {
       if (settled) return;
-      settled = true; clearTimeout(timeout); activeSpeechChild = null; reject(error);
+      settled = true;
+      clearTimeout(timeout);
+      if (activeSpeechChild === child) activeSpeechChild = null;
+      reject(new Error('تعذر تشغيل محرك KemeTone: ' + error.message));
     });
     child.on('close', async code => {
       if (settled) return;
-      settled = true; clearTimeout(timeout); activeSpeechChild = null;
-      if (code === 0) {
+      settled = true;
+      clearTimeout(timeout);
+      if (activeSpeechChild === child) activeSpeechChild = null;
+      const stopReason = activeSpeechStopReason;
+      activeSpeechStopReason = null;
+      if (stopReason === 'cancelled') return reject(new Error('تم إلغاء توليد الإعلان بناءً على طلبك.'));
+      if (stopReason === 'timeout') return reject(new Error('تم إيقاف توليد الصوت لتجاوز الحد الزمني (90 ثانية).'));
+      let result = null;
+      try {
+        const lines = stdout.trim().split(/\r?\n/).filter(Boolean);
+        result = lines.length ? JSON.parse(lines[lines.length - 1]) : null;
+      } catch {}
+      if (code === 0 && result?.ok === true) {
         try {
           const stat = await fs.stat(outputPath);
           if (stat.size < 44) return reject(new Error('ملف الصوت الناتج غير صالح.'));
-          resolve();
-        } catch (error) { reject(error); }
-      } else {
-        const details = (stderr || stdout).replace(/#< CLIXML[\\s\\S]*/i, '').trim();
-        const message = activeSpeechStopReason === 'cancelled'
-          ? 'تم إلغاء توليد الإعلان بناءً على طلبك.'
-          : activeSpeechStopReason === 'timeout'
-            ? 'تم إيقاف توليد الصوت لتجاوز الحد الزمني (90 ثانية). يمكنك المحاولة مرة أخرى.'
-            : (details || 'تعذر توليد الإعلان الصوتي. تأكد من تثبيت صوت عربي متوافق في Windows.');
-        activeSpeechStopReason = null;
-        reject(new Error(message));
+          return resolve(result);
+        } catch (error) { return reject(error); }
       }
+      const details = result?.error || stderr.trim() || 'لم يرجع محرك KemeTone نتيجة صالحة.';
+      reject(new Error('فشل توليد الإعلان باستخدام KemeTone: ' + details));
     });
+    child.stdin.on('error', () => {});
+    child.stdin.end(JSON.stringify({ text, output_path: outputPath }) + '\n');
   });
 }
 ipcMain.handle('announcer:list', async () => readPlaylist());
