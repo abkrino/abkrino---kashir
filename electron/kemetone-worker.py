@@ -107,7 +107,7 @@ def main() -> int:
                 voice for voice in voices
                 if not (
                     getattr(voice, "language", None) == "ar"
-                    and str(getattr(voice, "identifier", "")).startswith("mb\\\\")
+                    and str(getattr(voice, "identifier", "")).startswith("mb\\")
                 )
             ]
 
