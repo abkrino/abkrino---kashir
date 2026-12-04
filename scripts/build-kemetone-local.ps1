@@ -5,8 +5,9 @@ $venv = 'C:\Abkrino\KemeTone-Test\.venv'
 $modelSnapshot = 'G:\AI\Models\HuggingFace\hub\models--Rabe3--kemetone\snapshots\9d65fab8cd71bc31a248e53bd18fe94941753aa6'
 $g2pPackage = 'C:\Abkrino\KemeTone-Test\package-test\kemetone'
 $espeakRoot = 'C:\Abkrino\KemeTone-Test\msi-inspect\eSpeak NG'
+$espeakDataRoot = Join-Path $venv 'Lib\site-packages\espeakng_loader\espeak-ng-data'
 $destination = Join-Path $repoRoot 'vendor\kemetone-bundle'
-$checks = @(@{Path=(Join-Path $pythonBase 'python.exe');Name='Python 3.11 base runtime'},@{Path=(Join-Path $venv 'Lib\site-packages');Name='KemeTone virtualenv packages'},@{Path=(Join-Path $modelSnapshot 'config.json');Name='KemeTone config'},@{Path=(Join-Path $modelSnapshot 'kemetone.pth');Name='KemeTone model weights'},@{Path=(Join-Path $modelSnapshot 'voices\kemetone.pt');Name='KemeTone voice embedding'},@{Path=(Join-Path $g2pPackage 'g2p.py');Name='EgyptianG2P package'},@{Path=(Join-Path $espeakRoot 'libespeak-ng.dll');Name='eSpeak-NG DLL'},@{Path=(Join-Path $espeakRoot 'espeak-ng-data\phontab');Name='eSpeak-NG data'})
+$checks = @(@{Path=(Join-Path $pythonBase 'python.exe');Name='Python 3.11 base runtime'},@{Path=(Join-Path $venv 'Lib\site-packages');Name='KemeTone virtualenv packages'},@{Path=(Join-Path $modelSnapshot 'config.json');Name='KemeTone config'},@{Path=(Join-Path $modelSnapshot 'kemetone.pth');Name='KemeTone model weights'},@{Path=(Join-Path $modelSnapshot 'voices\kemetone.pt');Name='KemeTone voice embedding'},@{Path=(Join-Path $g2pPackage 'g2p.py');Name='EgyptianG2P package'},@{Path=(Join-Path $espeakRoot 'libespeak-ng.dll');Name='eSpeak-NG DLL'},@{Path=(Join-Path $espeakDataRoot 'phontab');Name='eSpeak-NG loader data'})
 $missing = @($checks | Where-Object { -not (Test-Path $_.Path) })
 if ($missing.Count -gt 0) { Write-Error ('Missing local prerequisites: ' + (($missing | ForEach-Object { $_.Name + ' => ' + $_.Path }) -join '; ')) }
 if (Test-Path $destination) { Remove-Item $destination -Recurse -Force }
@@ -26,7 +27,7 @@ Copy-Item $g2pPackage (Join-Path $modelDest 'kemetone') -Recurse -Force
 $espeakDest = Join-Path $destination 'espeak'
 New-Item -ItemType Directory -Path $espeakDest -Force | Out-Null
 Copy-Item (Join-Path $espeakRoot 'libespeak-ng.dll') $espeakDest -Force
-Copy-Item (Join-Path $espeakRoot 'espeak-ng-data') $espeakDest -Recurse -Force
+Copy-Item $espeakDataRoot $espeakDest -Recurse -Force
 Write-Host 'Checking copied Python runtime and KemeTone dependencies...'
 $portablePython = Join-Path $pythonDest 'python.exe'
 $modelPathForCheck = $modelDest.Replace('\','/')
