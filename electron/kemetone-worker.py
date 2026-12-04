@@ -83,6 +83,11 @@ def main() -> int:
 
         lower_process_priority()
 
+        # The model folder carries the exact EgyptianG2P package and lexicons.
+        model_dir_str = str(model_dir)
+        if model_dir_str not in sys.path:
+            sys.path.insert(0, model_dir_str)
+
         # Imports are deliberately delayed until after offline/native-library setup.
         import numpy as np
         import soundfile as sf
@@ -95,10 +100,6 @@ def main() -> int:
             torch.set_num_interop_threads(1)
         except RuntimeError:
             pass
-
-        model_dir_str = str(model_dir)
-        if model_dir_str not in sys.path:
-            sys.path.insert(0, model_dir_str)
 
         g2p = EgyptianG2P()
         model = KModel(
