@@ -93,6 +93,26 @@ def main() -> int:
         import soundfile as sf
         import torch
         from kokoro import KModel
+
+        # Prefer eSpeak's native Arabic voice (sem\\ar). The first Arabic
+        # entries may be MBROLA voices, which require a separate runtime DLL
+        # and are intentionally not bundled with this offline application.
+        from phonemizer.backend.espeak.wrapper import EspeakWrapper
+
+        _original_available_voices = EspeakWrapper.available_voices
+
+        def _available_voices_without_arabic_mbrola(self, *voice_args, **voice_kwargs):
+            voices = _original_available_voices(self, *voice_args, **voice_kwargs)
+            return [
+                voice for voice in voices
+                if not (
+                    getattr(voice, "language", None) == "ar"
+                    and str(getattr(voice, "identifier", "")).startswith("mb\\\\")
+                )
+            ]
+
+        EspeakWrapper.available_voices = _available_voices_without_arabic_mbrola
+
         from kemetone import EgyptianG2P
 
         torch.set_num_threads(args.threads)
