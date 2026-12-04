@@ -38,7 +38,7 @@ export const AnnouncerManager: React.FC = () => {
       await desktopApi.create({ title: title.trim(), text: text.trim() });
       setTitle(''); setText(''); await loadItems();
     } catch (e: any) {
-      setError(e?.message || 'تعذر توليد الصوت. تأكد من تثبيت صوت عربي في Windows.');
+      setError(e?.message || 'تعذر توليد الإعلان باستخدام محرك KemeTone.');
     } finally { setBusy(false); }
   };
   const playItem = async (item: AnnouncementItem, continueQueue = false) => {
@@ -101,7 +101,7 @@ export const AnnouncerManager: React.FC = () => {
           <button type="submit" disabled={busy || !text.trim() || !desktopApi} className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-5 py-3 font-black flex items-center gap-2">{busy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}{busy ? 'جاري توليد الصوت...' : 'توليد الصوت وإضافته للقائمة'}</button>
           {busy && <button type="button" onClick={() => void cancelGeneration()} className="rounded-xl bg-rose-600 hover:bg-rose-500 text-white px-5 py-3 font-bold flex items-center gap-2"><XCircle className="w-4 h-4" /> إلغاء التوليد</button>}
         </div>
-        <p className="text-xs text-slate-500">يستخدم صوت Windows العربي المثبّت، ويحفظ ملفات WAV وقائمة التشغيل محلياً دون إرسال النص إلى الإنترنت.</p>
+        <p className="text-xs text-slate-500">يستخدم محرك KemeTone المحلي دون إنترنت، ويحفظ ملفات WAV وقائمة التشغيل على هذا الجهاز.</p>
       </form>
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
         <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2"><h3 className="font-black flex items-center gap-2"><Volume2 className="w-5 h-5 text-emerald-600" /> قائمة التشغيل ({items.length})</h3><div className="flex items-center gap-3"><button type="button" disabled={!items.length} onClick={() => void playItem(items[0], true)} className="text-xs font-bold text-emerald-700 disabled:opacity-40 flex items-center gap-1"><Play className="w-3.5 h-3.5" /> تشغيل الكل</button><button type="button" onClick={() => void loadItems()} className="text-xs font-bold text-slate-500 flex items-center gap-1"><RefreshCw className="w-3.5 h-3.5" /> تحديث</button></div></div>
