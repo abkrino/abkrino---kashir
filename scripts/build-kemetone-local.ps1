@@ -31,6 +31,7 @@ Write-Host 'Checking copied Python runtime and KemeTone dependencies...'
 $portablePython = Join-Path $pythonDest 'python.exe'
 $modelPathForCheck = $modelDest.Replace('\','/')
 $env:KEMETONE_ESPEAK_LIB = Join-Path $espeakDest 'libespeak-ng.dll'
+$env:PATH = $espeakDest + ';' + $env:PATH
 $env:KEMETONE_ESPEAK_DATA = Join-Path $espeakDest 'espeak-ng-data'
 $env:PHONEMIZER_ESPEAK_LIBRARY = $env:KEMETONE_ESPEAK_LIB
 $env:PHONEMIZER_ESPEAK_DATA_PATH = $env:KEMETONE_ESPEAK_DATA
