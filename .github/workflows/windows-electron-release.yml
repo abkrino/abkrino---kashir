@@ -10,12 +10,14 @@ permissions:
 on:
   push:
     branches:
+      - release/pos-core-rc
       - release/electron-voice-announcer
       - v2/review-and-stabilization
   pull_request:
     branches:
       - main
       - release/electron-voice-announcer
+      - release/pos-core-rc
   workflow_dispatch:
 
 jobs:
