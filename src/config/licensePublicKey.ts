@@ -1,7 +1,9 @@
-// TEST ONLY، يُستبدل بمفتاح الإنتاج
+// Production license verification public key. Keep the private signing key offline.
 export const LICENSE_PUBLIC_KEY_JWK: JsonWebKey = {
   "kty": "EC",
   "crv": "P-256",
-  "x": "9vsA8G95iIH_RmAPhuTbhg7xlef7tbZ6tEf7XVP09oY",
-  "y": "EoztPs1wS-HIUbWC3EqeTyokyyAltJFNkX4TP2OAAIw"
+  "x": "YXVpWplIxaGsSgj1_MARa5YsjZ7yZPGBqRCZfjd1vyo",
+  "y": "DJ5Tto1TiIuzHKt1gIjJWXOkS23ofhOmZ5v9xfSm1Ac",
+  "key_ops": ["verify"],
+  "ext": true
 };
